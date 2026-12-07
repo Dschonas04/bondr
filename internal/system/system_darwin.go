@@ -8,8 +8,6 @@ import (
 
 const ns = "/usr/sbin/networksetup"
 
-var ausnahmen = []string{"localhost", "127.0.0.1", "*.local", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "*.fritz.box"}
-
 // dienste liefert die eingeschalteten Netzwerkdienste (WLAN, Ethernet, iPhone USB …).
 func dienste() ([]string, error) {
 	b, err := exec.Command(ns, "-listallnetworkservices").Output()
@@ -34,53 +32,80 @@ func ausfuehren(args ...string) error {
 	return nil
 }
 
-// ProxySetzen trägt Bondr als HTTP- und HTTPS-Proxy in allen Netzwerkdiensten ein.
-func ProxySetzen(adresse string) error {
+// zeigtAufUns sagt, ob ein fester Web-Proxy eines Dienstes auf adresse zeigt
+// (so hat Bondr bis 3.3 den Systemproxy gesetzt).
+func zeigtAufUns(art, dienst, adresse string) bool {
 	host, port, _ := strings.Cut(adresse, ":")
+	b, _ := exec.Command(ns, art, dienst).Output()
+	t := string(b)
+	return strings.Contains(t, "Enabled: Yes") && strings.Contains(t, "Server: "+host+"\n") && strings.Contains(t, "Port: "+port+"\n")
+}
+
+// festeEintraegeAus schaltet alte feste Proxy-Einträge ab, die auf Bondr zeigen.
+func festeEintraegeAus(dienst, adresse string) {
+	if zeigtAufUns("-getwebproxy", dienst, adresse) {
+		ausfuehren("-setwebproxystate", dienst, "off")
+	}
+	if zeigtAufUns("-getsecurewebproxy", dienst, adresse) {
+		ausfuehren("-setsecurewebproxystate", dienst, "off")
+	}
+}
+
+// ProxySetzen trägt in allen Netzwerkdiensten die PAC-Datei von bondrd ein. Läuft
+// bondrd nicht, gehen die Programme direkt ins Netz statt ins Leere.
+func ProxySetzen(adresse string) error {
+	if PAC == "" {
+		return fmt.Errorf("keine PAC-Adresse")
+	}
 	l, err := dienste()
 	if err != nil {
 		return err
 	}
 	for _, d := range l {
-		for _, a := range [][]string{
-			{"-setwebproxy", d, host, port},
-			{"-setsecurewebproxy", d, host, port},
-			append([]string{"-setproxybypassdomains", d}, ausnahmen...),
-		} {
-			if err := ausfuehren(a...); err != nil {
-				return err
+		if err := ausfuehren("-setautoproxyurl", d, PAC); err != nil {
+			return err
+		}
+		ausfuehren("-setautoproxystate", d, "on")
+		festeEintraegeAus(d, adresse)
+	}
+	return nil
+}
+
+// ProxyEntfernen nimmt die PAC-Datei und alte feste Einträge von Bondr aus allen
+// Diensten. Fremde Proxy-Einstellungen bleiben stehen.
+func ProxyEntfernen(adresse string) error {
+	l, err := dienste()
+	if err != nil {
+		return err
+	}
+	for _, d := range l {
+		if PAC != "" {
+			b, _ := exec.Command(ns, "-getautoproxyurl", d).Output()
+			if t := string(b); strings.Contains(t, "URL: "+PAC+"\n") && strings.Contains(t, "Enabled: Yes") {
+				ausfuehren("-setautoproxystate", d, "off")
 			}
 		}
+		festeEintraegeAus(d, adresse)
 	}
 	return nil
 }
 
-// ProxyEntfernen schaltet den Proxy in allen Diensten ab, in denen er auf Bondr zeigt.
-func ProxyEntfernen(adresse string) error {
-	host, port, _ := strings.Cut(adresse, ":")
-	l, err := dienste()
-	if err != nil {
-		return err
-	}
-	for _, d := range l {
-		b, _ := exec.Command(ns, "-getwebproxy", d).Output()
-		t := string(b)
-		if !strings.Contains(t, "Server: "+host) || !strings.Contains(t, "Port: "+port) {
-			continue
-		}
-		ausfuehren("-setwebproxystate", d, "off")
-		ausfuehren("-setsecurewebproxystate", d, "off")
-	}
-	return nil
-}
-
-// ProxyAktiv sagt, ob der Systemproxy gerade auf adresse zeigt.
+// ProxyAktiv sagt, ob ein Netzwerkdienst die PAC-Datei von bondrd eingetragen hat.
+// Absichtlich nicht über scutil --proxy: Ist ein VPN verbunden, zeigt das die beim
+// Verbinden kopierten Werte des Tunnels, nicht die eigenen Einstellungen.
 func ProxyAktiv(adresse string) bool {
-	host, port, _ := strings.Cut(adresse, ":")
-	b, err := exec.Command("/usr/sbin/scutil", "--proxy").Output()
+	if PAC == "" {
+		return false
+	}
+	l, err := dienste()
 	if err != nil {
 		return false
 	}
-	t := string(b)
-	return strings.Contains(t, "HTTPEnable : 1") && strings.Contains(t, "HTTPProxy : "+host) && strings.Contains(t, "HTTPPort : "+port)
+	for _, d := range l {
+		b, _ := exec.Command(ns, "-getautoproxyurl", d).Output()
+		if t := string(b); strings.Contains(t, "URL: "+PAC+"\n") && strings.Contains(t, "Enabled: Yes") {
+			return true
+		}
+	}
+	return false
 }

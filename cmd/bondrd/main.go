@@ -78,6 +78,7 @@ func main() {
 		log.Printf("Proxy-Port %s belegt: %v", proxyAdresse, err)
 	}
 
+	system.PAC = fmt.Sprintf("http://127.0.0.1:%d/proxy.pac", *apiPort)
 	e := einstellungen.Laden()
 	v := verteiler.Neu(e)
 	ctx, stopp := context.WithCancel(context.Background())
@@ -104,6 +105,9 @@ func main() {
 		if err := api.SystemproxySchalten(e, proxyAdresse, true); err != nil {
 			log.Printf("Systemproxy: %v", err)
 		}
+	} else {
+		// Reste aufräumen, falls bondrd zuletzt nicht sauber beendet wurde
+		system.ProxyEntfernen(proxyAdresse)
 	}
 	srv := &http.Server{Handler: a.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go srv.Serve(apiL)

@@ -2,6 +2,8 @@
 package system
 
 import (
+	"errors"
+
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
@@ -15,55 +17,59 @@ const (
 
 var wininet = windows.NewLazySystemDLL("wininet.dll")
 
-// ProxySetzen trägt Bondr als Proxy für alle Programme ein, die den Windows-Proxy
-// beachten (Browser, Store, die meisten Launcher).
+// ProxySetzen trägt die PAC-Datei von bondrd als automatische Konfiguration ein
+// (Browser, Store, die meisten Launcher). Läuft bondrd nicht, gehen sie direkt ins Netz
+// statt ins Leere. Einen alten festen Eintrag von Bondr schaltet es dabei ab.
 func ProxySetzen(adresse string) error {
+	if PAC == "" {
+		return errors.New("keine PAC-Adresse")
+	}
 	k, _, err := registry.CreateKey(registry.CURRENT_USER, internetEinstellungen, registry.SET_VALUE|registry.QUERY_VALUE)
 	if err != nil {
 		return err
 	}
 	defer k.Close()
-	if err := k.SetStringValue("ProxyServer", adresse); err != nil {
+	if err := k.SetStringValue("AutoConfigURL", PAC); err != nil {
 		return err
 	}
-	if err := k.SetStringValue("ProxyOverride", ausnahmen); err != nil {
-		return err
-	}
-	if err := k.SetDWordValue("ProxyEnable", 1); err != nil {
-		return err
-	}
+	festenEintragAus(k, adresse)
 	benachrichtigen()
 	return nil
 }
 
-// ProxyEntfernen schaltet den Windows-Proxy wieder ab, aber nur, wenn er noch auf
-// Bondr zeigt. Einen fremden Proxy lässt es stehen.
+// festenEintragAus schaltet den festen Proxy ab, wenn er auf Bondr zeigt (so hat
+// Bondr bis 3.3 den Windows-Proxy gesetzt).
+func festenEintragAus(k registry.Key, adresse string) {
+	if v, _, _ := k.GetStringValue("ProxyServer"); v == adresse {
+		k.SetDWordValue("ProxyEnable", 0)
+	}
+}
+
+// ProxyEntfernen nimmt die PAC-Datei und einen alten festen Eintrag von Bondr heraus.
+// Einen fremden Proxy lässt es stehen.
 func ProxyEntfernen(adresse string) error {
 	k, err := registry.OpenKey(registry.CURRENT_USER, internetEinstellungen, registry.SET_VALUE|registry.QUERY_VALUE)
 	if err != nil {
 		return err
 	}
 	defer k.Close()
-	if v, _, _ := k.GetStringValue("ProxyServer"); v != adresse {
-		return nil
+	if v, _, _ := k.GetStringValue("AutoConfigURL"); v != "" && v == PAC {
+		k.DeleteValue("AutoConfigURL")
 	}
-	if err := k.SetDWordValue("ProxyEnable", 0); err != nil {
-		return err
-	}
+	festenEintragAus(k, adresse)
 	benachrichtigen()
 	return nil
 }
 
-// ProxyAktiv sagt, ob der Windows-Proxy gerade auf adresse zeigt.
+// ProxyAktiv sagt, ob Windows gerade die PAC-Datei von bondrd verwendet.
 func ProxyAktiv(adresse string) bool {
 	k, err := registry.OpenKey(registry.CURRENT_USER, internetEinstellungen, registry.QUERY_VALUE)
 	if err != nil {
 		return false
 	}
 	defer k.Close()
-	an, _, _ := k.GetIntegerValue("ProxyEnable")
-	v, _, _ := k.GetStringValue("ProxyServer")
-	return an == 1 && v == adresse
+	v, _, _ := k.GetStringValue("AutoConfigURL")
+	return PAC != "" && v == PAC
 }
 
 func benachrichtigen() {

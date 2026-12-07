@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.4.0
+
+- Systemproxy über eine PAC-Datei, die bondrd selbst ausliefert (`http://127.0.0.1:47801/proxy.pac`), statt fester Proxy-Einträge. Läuft bondrd nicht (Absturz, harter Neustart, ein VPN hat die Einstellung beim Verbinden kopiert), gehen Browser direkt ins Netz statt ins Leere; die PAC-Datei nennt hinter dem Proxy immer DIRECT. Gilt für macOS und Windows.
+- Beim Start räumt bondrd Reste auf, wenn der Systemproxy aus sein soll. Alte feste Einträge von Bondr werden beim Ein- und Ausschalten abgeschaltet.
+- macOS: Ob der Systemproxy an ist, liest Bondr aus den Netzwerkdiensten statt aus `scutil --proxy` (zeigt bei verbundenem VPN die Werte des Tunnels).
+
 ## 3.3.1
 
 - Android: Der Kern prüft, dass am App-Socket wirklich die eigene App antwortet (gleicher Benutzer), bevor er Sockets oder den Tunnel austauscht.

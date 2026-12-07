@@ -8,6 +8,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -73,6 +74,13 @@ func (a *API) Handler() http.Handler {
 		}
 		if host != "127.0.0.1" && host != "localhost" {
 			http.Error(w, "nur lokal", http.StatusForbidden)
+			return
+		}
+		// Die PAC-Datei lesen Browser und System ohne Schlüssel; sie verrät nur die Proxy-Adresse.
+		if r.Method == http.MethodGet && r.URL.Path == "/proxy.pac" {
+			w.Header().Set("Content-Type", "application/x-ns-proxy-autoconfig")
+			w.Header().Set("Cache-Control", "no-cache")
+			io.WriteString(w, system.PACText(a.ProxyAdresse))
 			return
 		}
 		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Bondr")), []byte(a.schluessel)) != 1 {
