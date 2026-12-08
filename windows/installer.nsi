@@ -72,6 +72,10 @@ Section "Uninstall"
   ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Internet Settings" "ProxyServer"
   StrCmp $0 "127.0.0.1:1080" 0 +2
     WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Internet Settings" "ProxyEnable" 0
+  ; PAC-Datei von Bondr (seit 3.4.0) austragen
+  ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Internet Settings" "AutoConfigURL"
+  StrCmp $0 "http://127.0.0.1:47801/proxy.pac" 0 +2
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Internet Settings" "AutoConfigURL"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Bondr"
   Delete "$SMPROGRAMS\Bondr.lnk"
   Delete "$INSTDIR\Bondr.exe"

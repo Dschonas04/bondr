@@ -57,6 +57,10 @@ jobs:
           unzip -q wd.zip
           cp WinDivert-2.2.2-A/x64/WinDivert.dll WinDivert-2.2.2-A/x64/WinDivert64.sys windows/dist/
           cp WinDivert-2.2.2-A/LICENSE windows/dist/WinDivert-LIZENZ.txt
+      - name: Fassung in die App
+        shell: pwsh
+        working-directory: windows
+        run: (Get-Content src\Programm.cs -Raw) -replace 'Version = "[^"]*"', "Version = ""$env:FASSUNG""" | Set-Content src\Programm.cs -NoNewline -Encoding utf8
       - name: App bauen
         shell: cmd
         working-directory: windows

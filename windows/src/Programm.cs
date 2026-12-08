@@ -16,7 +16,7 @@ namespace Bondr
 {
     static class Programm
     {
-        public const string Version = "3.1.0";
+        public const string Version = "3.4.1"; // setzt der Release-Bau aus dem Tag
 
         [STAThread]
         static int Main(string[] args)

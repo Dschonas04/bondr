@@ -1,5 +1,10 @@
 # Änderungen
 
+## 3.4.1
+
+- Windows: Die App zeigt die richtige Version (setzt der Release-Bau aus dem Tag, stand fest auf 3.1.0).
+- Windows: Deinstallieren trägt auch die PAC-Datei aus.
+
 ## 3.4.0
 
 - Systemproxy über eine PAC-Datei, die bondrd selbst ausliefert (`http://127.0.0.1:47801/proxy.pac`), statt fester Proxy-Einträge. Läuft bondrd nicht (Absturz, harter Neustart, ein VPN hat die Einstellung beim Verbinden kopiert), gehen Browser direkt ins Netz statt ins Leere; die PAC-Datei nennt hinter dem Proxy immer DIRECT. Gilt für macOS und Windows.
