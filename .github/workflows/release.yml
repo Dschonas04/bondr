@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version: stable
+          go-version-file: go.mod
       - run: go vet ./...
       - run: GOOS=windows go vet ./...
       - run: GOOS=darwin GOARCH=arm64 go vet ./...
@@ -37,7 +37,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version: stable
+          go-version-file: go.mod
       - name: Fassung
         shell: bash
         env:
@@ -86,7 +86,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version: stable
+          go-version-file: go.mod
       - name: bauen
         env:
           REF: ${{ github.ref_name }}
@@ -113,7 +113,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version: stable
+          go-version-file: go.mod
       - name: bauen
         env:
           REF: ${{ github.ref_name }}
@@ -149,7 +149,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version: stable
+          go-version-file: go.mod
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
