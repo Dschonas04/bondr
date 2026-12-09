@@ -1,6 +1,6 @@
 module github.com/Dschonas04/bondr
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/xjasonlyu/tun2socks/v2 v2.7.0

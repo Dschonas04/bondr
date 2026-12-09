@@ -529,6 +529,9 @@ func freierName(ordner, name string) (string, error) {
 			k = fmt.Sprintf("%s (%d)%s", stamm, i, ext)
 		}
 		p := filepath.Join(ordner, k)
+		if rel, err := filepath.Rel(ordner, p); err != nil || rel != filepath.Base(p) {
+			return "", errors.New("ungültiger Dateiname")
+		}
 		if _, err := os.Stat(p); os.IsNotExist(err) {
 			if _, err := os.Stat(p + ".teil"); os.IsNotExist(err) {
 				return p, nil
