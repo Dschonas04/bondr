@@ -20,7 +20,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -50,16 +50,33 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            val dunkel = androidx.compose.foundation.isSystemInDarkTheme()
-            val farben = if (dunkel) {
-                darkColorScheme(primary = Color(0xFFFF9F43), onPrimary = Color.Black, background = Color(0xFF111111), surface = Color(0xFF111111))
-            } else {
-                lightColorScheme(primary = Color(0xFFD9740A), onPrimary = Color.White)
-            }
-            MaterialTheme(colorScheme = farben) { Oberflaeche() }
-        }
+        setContent { SpotrThema { Oberflaeche() } }
     }
+}
+
+/** Ruhige Fläche wie Nexora: warmes Grau bzw. Dunkel, Orange als einziger Akzent, Ecken 4 dp. */
+@Composable
+private fun SpotrThema(inhalt: @Composable () -> Unit) {
+    val dunkel = androidx.compose.foundation.isSystemInDarkTheme()
+    val farben = if (dunkel) darkColorScheme(
+        primary = Color(0xFFFF9F43), onPrimary = Color(0xFF1F1F1E),
+        background = Color(0xFF1F1F1E), surface = Color(0xFF1F1F1E), surfaceContainerHigh = Color(0xFF2A2A28),
+        surfaceContainerHighest = Color(0xFF333330), surfaceVariant = Color(0xFF333330),
+        onBackground = Color(0xFFE6E5E2), onSurface = Color(0xFFE6E5E2), onSurfaceVariant = Color(0xFF9A9892),
+        outline = Color(0xFF4A4A46), outlineVariant = Color(0xFF3A3A37), error = Color(0xFFF28B82),
+    ) else lightColorScheme(
+        primary = Color(0xFFD9740A), onPrimary = Color.White,
+        background = Color(0xFFF7F7F6), surface = Color(0xFFF7F7F6), surfaceContainerHigh = Color.White,
+        surfaceContainerHighest = Color(0xFFEFEFED), surfaceVariant = Color(0xFFEFEFED),
+        onBackground = Color(0xFF37352F), onSurface = Color(0xFF37352F), onSurfaceVariant = Color(0xFF86847F),
+        outline = Color(0xFFD3D3CF), outlineVariant = Color(0xFFE2E2DF), error = Color(0xFFC0392B),
+    )
+    val ecke = RoundedCornerShape(4.dp)
+    MaterialTheme(
+        colorScheme = farben,
+        shapes = Shapes(extraSmall = ecke, small = ecke, medium = ecke, large = ecke, extraLarge = RoundedCornerShape(6.dp)),
+        content = inhalt,
+    )
 }
 
 private fun mb(bytes: Long): String =
@@ -81,21 +98,33 @@ private fun darfNutzung(ctx: Context): Boolean {
 
 private val WAECHTER = listOf(1, 5, 10, 15, 30)
 
-/** Eine Zeile der Einstellungsliste: Titel, Unterzeile, rechts ein Schalter oder Text. */
+/** Eine Zeile: Titel, Unterzeile, rechts ein Schalter oder Text. */
 @Composable
-private fun Zeile(titel: String, unter: String? = null, klick: (() -> Unit)? = null, rechts: @Composable () -> Unit = {}) {
+private fun Zeile(titel: String, unter: String? = null, klick: (() -> Unit)? = null, farbe: Color = Color.Unspecified, rechts: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().then(if (klick != null) Modifier.clickable(onClick = klick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).then(if (klick != null) Modifier.clickable(onClick = klick) else Modifier)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(titel, style = MaterialTheme.typography.bodyLarge)
+            Text(titel, style = MaterialTheme.typography.bodyLarge, color = farbe)
             if (unter != null) Text(unter, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         rechts()
     }
 }
+
+/** Kleine Abschnittsüberschrift statt eines Kastens. */
+@Composable
+private fun Abschnitt(titel: String, rechts: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 22.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(titel, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 0.6.sp)
+        rechts()
+    }
+}
+
+@Composable
+private fun Linie() = HorizontalDivider(Modifier.padding(start = 20.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -170,60 +199,37 @@ private fun Oberflaeche() {
         }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Spotr", fontWeight = FontWeight.Bold) }) }) { innen ->
-        LazyColumn(
-            Modifier.padding(innen).fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // ---------- Zustand ----------
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { innen ->
+        LazyColumn(Modifier.padding(innen).fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+            // ---------- Kopf: Zustand ----------
             item {
-                Card(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (an) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.size(56.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    if (an) Icons.Filled.WifiTethering else Icons.Filled.WifiTetheringOff, null,
-                                    tint = if (an) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(14.dp))
+                val soll = Planer.soll(sp)
+                val grund = when {
+                    betrieb == Betrieb.MANUELL -> "Manuell geschaltet"
+                    soll == true && Planer.zuhauseZaehlt(sp) && sp.zuhauseZuletzt -> "Du bist zuhause"
+                    betrieb == Betrieb.IMMER -> "Immer an"
+                    soll == true -> "Laut Zeitplan an"
+                    else -> "Laut Zeitplan aus"
+                }
+                Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)) {
+                    Text("Spotr", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(18.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            if (an) Icons.Filled.WifiTethering else Icons.Filled.WifiTetheringOff, null,
+                            Modifier.size(28.dp),
+                            tint = if (an) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(if (an) "Hotspot an" else "Hotspot aus", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                            val soll = Planer.soll(sp)
-                            val grund = when {
-                                betrieb == Betrieb.MANUELL -> "Manuell"
-                                soll == true && Planer.zuhauseZaehlt(sp) && sp.zuhauseZuletzt -> "Du bist zuhause"
-                                betrieb == Betrieb.IMMER -> "Immer an"
-                                soll == true -> "Laut Zeitplan an"
-                                else -> "Laut Zeitplan aus"
-                            }
-                            Text(grund, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (an) "Hotspot an" else "Hotspot aus", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp)
+                            Text(grund, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Switch(checked = an, enabled = !arbeitet, onCheckedChange = { schalten(it, Hotspot.WLAN) })
                     }
-                    HorizontalDivider()
-                    Zeile(
-                        "USB-Tethering",
-                        when {
-                            usbAn -> "An"
-                            usbRechner -> "Rechner verbunden"
-                            else -> "Kein Rechner am Kabel"
-                        },
-                    ) {
-                        Switch(checked = usbAn, enabled = (usbRechner || usbAn) && !arbeitet, onCheckedChange = { schalten(it, Hotspot.USB) })
-                    }
-                    if (heute != null) {
-                        HorizontalDivider()
-                        Zeile("Mobile Daten", "Heute ${mb(heute!!)}, diesen Monat ${mb(monat ?: 0)}")
-                    }
                     meldung?.let {
-                        Text(it, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(8.dp))
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -243,25 +249,47 @@ private fun Oberflaeche() {
                         if (zuhause && Ort.darf(ctx) && !Ort.darfImHintergrund(ctx)) "Standort: „Immer zulassen“" to Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, paket) else null,
                     )
                     if (fehlt.isNotEmpty()) {
-                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                            Column(Modifier.padding(vertical = 8.dp)) {
-                                Text("Spotr braucht noch", Modifier.padding(horizontal = 16.dp), fontWeight = FontWeight.SemiBold)
-                                fehlt.forEach { (name, intent) -> Zeile(name, klick = { ctx.startActivity(intent) }) }
+                        Column {
+                            Abschnitt("BRAUCHT NOCH")
+                            fehlt.forEachIndexed { i, (name, intent) ->
+                                if (i > 0) Linie()
+                                Zeile(name, "Antippen zum Erlauben", klick = { ctx.startActivity(intent) }, farbe = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
                 }
             }
 
+            // ---------- Verbindungen ----------
+            item {
+                Abschnitt("VERBINDUNGEN")
+                Zeile(
+                    "USB-Tethering",
+                    when {
+                        usbAn -> "An"
+                        usbRechner -> "Rechner verbunden"
+                        else -> "Kein Rechner am Kabel"
+                    },
+                ) {
+                    Switch(checked = usbAn, enabled = (usbRechner || usbAn) && !arbeitet, onCheckedChange = { schalten(it, Hotspot.USB) })
+                }
+                if (heute != null) {
+                    Linie()
+                    Zeile("Mobile Daten", "Heute ${mb(heute!!)} · Monat ${mb(monat ?: 0)}")
+                }
+            }
+
             // ---------- Betrieb ----------
             item {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                Abschnitt("BETRIEB")
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
                     val namen = listOf(Betrieb.MANUELL to "Manuell", Betrieb.IMMER to "Immer an", Betrieb.ZEITPLAN to "Zeitplan")
                     namen.forEachIndexed { i, (b, n) ->
                         SegmentedButton(
                             selected = betrieb == b,
                             onClick = { betrieb = b; sp.betrieb = b; sp.notieren("Betrieb: $n"); anwenden() },
-                            shape = SegmentedButtonDefaults.itemShape(i, namen.size),
+                            shape = SegmentedButtonDefaults.itemShape(i, namen.size, RoundedCornerShape(4.dp)),
+                            icon = {},
                         ) { Text(n) }
                     }
                 }
@@ -270,20 +298,18 @@ private fun Oberflaeche() {
             // ---------- Zeitplan ----------
             if (betrieb == Betrieb.ZEITPLAN) {
                 item {
-                    Card(Modifier.fillMaxWidth()) {
-                        if (fenster.isEmpty()) {
-                            Zeile("Noch kein Zeitfenster", "Außerhalb aller Fenster bleibt der Hotspot aus")
+                    Abschnitt("ZEITFENSTER") {
+                        TextButton(onClick = { neuesFenster = true }) {
+                            Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("Neu")
                         }
-                        fenster.forEach { f ->
-                            Zeile(f.text()) {
-                                IconButton(onClick = {
-                                    fenster = fenster - f; sp.fenster = fenster; sp.notieren("Zeitfenster gelöscht: ${f.text()}"); anwenden()
-                                }) { Icon(Icons.Filled.Close, "Löschen") }
-                            }
-                            HorizontalDivider()
-                        }
-                        TextButton(onClick = { neuesFenster = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
-                            Icon(Icons.Filled.Add, null); Spacer(Modifier.width(6.dp)); Text("Zeitfenster")
+                    }
+                    if (fenster.isEmpty()) Zeile("Noch kein Zeitfenster", "Außerhalb aller Fenster bleibt der Hotspot aus")
+                    fenster.forEachIndexed { i, f ->
+                        if (i > 0) Linie()
+                        Zeile(f.text()) {
+                            IconButton(onClick = {
+                                fenster = fenster - f; sp.fenster = fenster; sp.notieren("Zeitfenster gelöscht: ${f.text()}"); anwenden()
+                            }) { Icon(Icons.Filled.Close, "Löschen", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     }
                 }
@@ -291,78 +317,78 @@ private fun Oberflaeche() {
 
             // ---------- Einstellungen ----------
             item {
-                Card(Modifier.fillMaxWidth()) {
-                    if (betrieb != Betrieb.MANUELL) {
-                        Zeile(
-                            "Zuhause aus",
-                            if (!zuhause) "Daheim bleibt der Hotspot aus" else if (sp.zuhauseLat == null) "Noch kein Ort gespeichert" else sp.zuhauseStand,
-                            klick = { if (zuhause) zuhauseOffen = !zuhauseOffen },
-                        ) {
-                            Switch(checked = zuhause, onCheckedChange = {
-                                zuhause = it; sp.zuhauseAktiv = it; zuhauseOffen = it
-                                sp.notieren("Zuhause aus: ${if (it) "an" else "aus"}")
-                                if (it && !Ort.darf(ctx)) fragen.launch(ortRechte)
-                                anwenden()
-                            })
-                        }
-                        if (zuhause && zuhauseOffen) {
-                            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
-                                OutlinedButton(enabled = !ortSucht, onClick = {
-                                    if (!Ort.darf(ctx)) { fragen.launch(ortRechte); return@OutlinedButton }
-                                    ortSucht = true
-                                    scope.launch(Dispatchers.IO) {
-                                        val l = Ort.aktuell(ctx)
-                                        if (l != null) {
-                                            sp.zuhauseLat = l.latitude; sp.zuhauseLon = l.longitude; sp.zuhauseZuletzt = true
-                                            sp.notieren("Zuhause gespeichert (± ${l.accuracy.toInt()} m)")
-                                        }
-                                        withContext(Dispatchers.Main) {
-                                            ortSucht = false
-                                            meldung = if (l == null) "Kein Standort. Ist der Standort eingeschaltet?" else null
-                                            anwenden()
-                                        }
+                Abschnitt("EINSTELLUNGEN")
+                if (betrieb != Betrieb.MANUELL) {
+                    Zeile(
+                        "Zuhause aus",
+                        if (!zuhause) "Daheim bleibt der Hotspot aus" else if (sp.zuhauseLat == null) "Noch kein Ort gespeichert" else sp.zuhauseStand,
+                        klick = { if (zuhause) zuhauseOffen = !zuhauseOffen },
+                    ) {
+                        Switch(checked = zuhause, onCheckedChange = {
+                            zuhause = it; sp.zuhauseAktiv = it; zuhauseOffen = it
+                            sp.notieren("Zuhause aus: ${if (it) "an" else "aus"}")
+                            if (it && !Ort.darf(ctx)) fragen.launch(ortRechte)
+                            anwenden()
+                        })
+                    }
+                    if (zuhause && zuhauseOffen) {
+                        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp)) {
+                            OutlinedButton(enabled = !ortSucht, onClick = {
+                                if (!Ort.darf(ctx)) { fragen.launch(ortRechte); return@OutlinedButton }
+                                ortSucht = true
+                                scope.launch(Dispatchers.IO) {
+                                    val l = Ort.aktuell(ctx)
+                                    if (l != null) {
+                                        sp.zuhauseLat = l.latitude; sp.zuhauseLon = l.longitude; sp.zuhauseZuletzt = true
+                                        sp.notieren("Zuhause gespeichert (± ${l.accuracy.toInt()} m)")
                                     }
-                                }) { Text(if (ortSucht) "Suche Standort …" else "Ich bin jetzt zuhause") }
-                                Spacer(Modifier.height(8.dp))
-                                Text("Umkreis", style = MaterialTheme.typography.bodySmall)
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf(100, 200, 500, 1000).forEach { r ->
-                                        FilterChip(selected = radius == r, onClick = { radius = r; sp.zuhauseRadius = r; anwenden() }, label = { Text("$r m") })
+                                    withContext(Dispatchers.Main) {
+                                        ortSucht = false
+                                        meldung = if (l == null) "Kein Standort. Ist der Standort eingeschaltet?" else null
+                                        anwenden()
                                     }
+                                }
+                            }) { Text(if (ortSucht) "Suche Standort …" else "Ich bin jetzt zuhause") }
+                            Spacer(Modifier.height(10.dp))
+                            Text("Umkreis", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(100, 200, 500, 1000).forEach { r ->
+                                    FilterChip(selected = radius == r, onClick = { radius = r; sp.zuhauseRadius = r; anwenden() }, label = { Text("$r m") })
                                 }
                             }
                         }
-                        HorizontalDivider()
                     }
-                    Zeile("USB automatisch", "Tethering, sobald ein Rechner am Kabel hängt") {
-                        Switch(checked = usbAuto, onCheckedChange = {
-                            usbAuto = it; sp.usbAuto = it
-                            sp.notieren("USB automatisch: ${if (it) "an" else "aus"}")
-                            if (it && android.os.Build.VERSION.SDK_INT >= 33) fragen.launch(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS))
-                            UsbDienst.abgleichen(ctx)
-                        })
-                    }
-                    if (betrieb != Betrieb.MANUELL) {
-                        HorizontalDivider()
-                        Zeile("Prüfen alle $waechter Minuten", "Antippen zum Ändern", klick = {
-                            waechter = WAECHTER[(WAECHTER.indexOf(waechter) + 1) % WAECHTER.size]
-                            sp.waechter = waechter; anwenden()
-                        })
-                    }
+                    Linie()
+                }
+                Zeile("USB automatisch", "Tethering, sobald ein Rechner am Kabel hängt") {
+                    Switch(checked = usbAuto, onCheckedChange = {
+                        usbAuto = it; sp.usbAuto = it
+                        sp.notieren("USB automatisch: ${if (it) "an" else "aus"}")
+                        if (it && android.os.Build.VERSION.SDK_INT >= 33) fragen.launch(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS))
+                        UsbDienst.abgleichen(ctx)
+                    })
+                }
+                if (betrieb != Betrieb.MANUELL) {
+                    Linie()
+                    Zeile("Prüfen alle $waechter Minuten", "Antippen zum Ändern", klick = {
+                        waechter = WAECHTER[(WAECHTER.indexOf(waechter) + 1) % WAECHTER.size]
+                        sp.waechter = waechter; anwenden()
+                    })
                 }
             }
 
             // ---------- Protokoll ----------
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Protokoll", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Abschnitt("PROTOKOLL") {
                     if (protokoll.size > 5) TextButton(onClick = { alleEintraege = !alleEintraege }) { Text(if (alleEintraege) "Weniger" else "Alle") }
                 }
             }
             items(if (alleEintraege) protokoll else protokoll.take(5)) { z ->
-                Text(z, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    z, Modifier.padding(horizontal = 20.dp, vertical = 3.dp),
+                    fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            item { Spacer(Modifier.height(24.dp)) }
         }
     }
 
