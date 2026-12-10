@@ -35,9 +35,8 @@ import androidx.compose.material.icons.outlined.NetworkCell
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -135,13 +134,15 @@ private val Schlecht = Color(0xFFE03131)
 
 private val Hell = lightColorScheme(
     primary = Akzent, onPrimary = Color.White,
-    background = Color(0xFFF6F7F9), surface = Color.White, surfaceVariant = Color(0xFFEEF0F4),
-    onSurface = Color(0xFF15181D), onSurfaceVariant = Color(0xFF5F6670), outlineVariant = Color(0xFFE1E4EA),
+    background = Color(0xFFF7F7F6), surface = Color(0xFFF7F7F6), surfaceVariant = Color(0xFFEBEBE8),
+    onBackground = Color(0xFF37352F), onSurface = Color(0xFF37352F), onSurfaceVariant = Color(0xFF86847F),
+    outline = Color(0xFFD3D3CF), outlineVariant = Color(0xFFE2E2DF),
 )
 private val Dunkel = darkColorScheme(
     primary = Color(0xFF7C94F4), onPrimary = Color(0xFF0E1013),
-    background = Color(0xFF0E1013), surface = Color(0xFF171A1F), surfaceVariant = Color(0xFF22262D),
-    onSurface = Color(0xFFE8EAED), onSurfaceVariant = Color(0xFF9AA1AB), outlineVariant = Color(0xFF2B3038),
+    background = Color(0xFF1F1F1E), surface = Color(0xFF1F1F1E), surfaceVariant = Color(0xFF333330),
+    onBackground = Color(0xFFE6E5E2), onSurface = Color(0xFFE6E5E2), onSurfaceVariant = Color(0xFF9A9892),
+    outline = Color(0xFF4A4A46), outlineVariant = Color(0xFF3A3A37),
 )
 
 fun farbe(art: String) = if (art == "WLAN") FarbeWlan else FarbeMobil
@@ -154,7 +155,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dunkel else Hell) { App() }
+            val ecke = RoundedCornerShape(4.dp)
+            MaterialTheme(
+                colorScheme = if (isSystemInDarkTheme()) Dunkel else Hell,
+                shapes = Shapes(extraSmall = ecke, small = ecke, medium = ecke, large = ecke, extraLarge = RoundedCornerShape(6.dp)),
+            ) { App() }
         }
     }
 }
@@ -225,7 +230,7 @@ fun App() {
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = innen.calculateTopPadding() + 4.dp,
                 bottom = innen.calculateBottomPadding() + 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item { Statuskarte(laeuft, stand, fehler ?: meldung, ::starten) { BondrDienst.stoppen(context) } }
             stand?.let { s ->
@@ -268,7 +273,7 @@ fun App() {
 
 @Composable
 fun Logo(modifier: Modifier) {
-    Box(modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF111111))) {
+    Box(modifier.clip(RoundedCornerShape(5.dp)).background(Color(0xFF111111))) {
         Canvas(Modifier.fillMaxSize()) {
             val f = size.width / 64f
             val s = Stroke(width = 4.5f * f, cap = StrokeCap.Round)
@@ -284,19 +289,18 @@ fun Logo(modifier: Modifier) {
     }
 }
 
+/** Kein Kasten: der Inhalt steht auf derselben Fläche, unten eine feine Linie als Trennung. */
 @Composable
 fun Karte(inhalt: @Composable () -> Unit) {
-    Card(
-        Modifier.fillMaxWidth().animateContentSize(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) { Column(Modifier.padding(18.dp)) { inhalt() } }
+    Column(Modifier.fillMaxWidth().animateContentSize()) {
+        Column(Modifier.padding(horizontal = 4.dp, vertical = 10.dp)) { inhalt() }
+        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+    }
 }
 
 @Composable
 fun Ueberschrift(t: String) {
-    Text(t.uppercase(), Modifier.padding(start = 4.dp, top = 4.dp), style = MaterialTheme.typography.labelMedium,
+    Text(t.uppercase(), Modifier.padding(start = 4.dp, top = 18.dp), style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.sp)
 }
 
@@ -341,11 +345,11 @@ fun Statuskarte(laeuft: Boolean, s: Stand?, meldung: String?, starten: () -> Uni
         }
         Spacer(Modifier.height(18.dp))
         if (laeuft) {
-            OutlinedButton(onClick = stoppen, Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp)) {
+            OutlinedButton(onClick = stoppen, Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(4.dp)) {
                 Text("Stoppen")
             }
         } else {
-            Button(onClick = starten, Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp),
+            Button(onClick = starten, Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(4.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
                 Text("Starten")
             }
@@ -357,7 +361,7 @@ fun Statuskarte(laeuft: Boolean, s: Stand?, meldung: String?, starten: () -> Uni
 fun Anteilsbalken(wege: List<Weg>) {
     val summe = wege.sumOf { it.mbitRein }
     val leer = MaterialTheme.colorScheme.surfaceVariant
-    Canvas(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))) {
+    Canvas(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))) {
         drawRect(leer)
         if (summe <= 0.01) return@Canvas
         var x = 0f
@@ -386,10 +390,7 @@ fun Anteilsbalken(wege: List<Weg>) {
 fun Netzkarte(w: Weg, gesamt: Double, v: Verbrauch?, rolle: (String) -> Unit, gewicht: (Int) -> Unit) {
     Karte {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(farbe(w.art).copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center) {
-                Icon(symbol(w.art), null, tint = farbe(w.art))
-            }
+            Icon(symbol(w.art), null, Modifier.size(22.dp), tint = farbe(w.art))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(w.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -422,13 +423,11 @@ fun Netzkarte(w: Weg, gesamt: Double, v: Verbrauch?, rolle: (String) -> Unit, ge
             Kennzahl("Insgesamt", Format.menge(v?.gesamtBytes ?: 0), Modifier.weight(1f))
         }
         Spacer(Modifier.height(14.dp))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Spacer(Modifier.height(14.dp))
         val rollen = listOf("haupt" to "Haupt", "reserve" to "Reserve", "aus" to "Aus")
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             rollen.forEachIndexed { i, (k, t) ->
                 SegmentedButton(selected = w.rolle == k, onClick = { rolle(k) },
-                    shape = SegmentedButtonDefaults.itemShape(i, rollen.size)) { Text(t) }
+                    shape = SegmentedButtonDefaults.itemShape(i, rollen.size, RoundedCornerShape(4.dp)), icon = {}) { Text(t) }
             }
         }
         if (w.rolle != "aus") {
@@ -447,7 +446,7 @@ fun Netzkarte(w: Weg, gesamt: Double, v: Verbrauch?, rolle: (String) -> Unit, ge
 
 @Composable
 fun Kennzahl(titel: String, wert: String, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp)) {
+    Column(modifier) {
         Text(titel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(2.dp))
         Text(wert, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -500,7 +499,7 @@ fun Strategiekarte(strategie: String, waehlen: (String) -> Unit) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             l.forEachIndexed { i, (k, t, _) ->
                 SegmentedButton(selected = strategie == k, onClick = { waehlen(k) },
-                    shape = SegmentedButtonDefaults.itemShape(i, l.size)) { Text(t) }
+                    shape = SegmentedButtonDefaults.itemShape(i, l.size, RoundedCornerShape(4.dp)), icon = {}) { Text(t) }
             }
         }
         Spacer(Modifier.height(12.dp))

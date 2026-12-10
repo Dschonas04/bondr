@@ -63,15 +63,16 @@ namespace Bondr
         void Aufbauen()
         {
             Text = "Bondr";
-            Font = new Font("Segoe UI", 9f);
+            Font = new Font("Segoe UI", 9.5f);
+            ForeColor = Stil.Text;
             AutoScaleMode = AutoScaleMode.Dpi;
             ClientSize = new Size(900, 720);
             MinimumSize = new Size(700, 600);
             StartPosition = FormStartPosition.CenterScreen;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
-            BackColor = SystemColors.Window;
+            BackColor = Stil.Grund;
 
-            var raster = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(14) };
+            var raster = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(22, 18, 22, 14) };
             raster.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             raster.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
             raster.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -84,13 +85,14 @@ namespace Bondr
             kopf.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             kopf.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             var links = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Margin = new Padding(0) };
-            links.Controls.Add(new Label { Text = "Bondr", Font = new Font("Segoe UI Semibold", 18f), AutoSize = true, Margin = new Padding(0) });
-            links.Controls.Add(new Label { Text = "Alle Verbindungen gleichzeitig nutzen, wie ein Lastverteiler", ForeColor = SystemColors.GrayText, AutoSize = true, Margin = new Padding(2, 0, 0, 0) });
+            links.Controls.Add(new Label { Text = "Bondr", Font = new Font("Segoe UI Semibold", 17f), ForeColor = Stil.Text, AutoSize = true, Margin = new Padding(0) });
+            links.Controls.Add(new Label { Text = "Alle Verbindungen gleichzeitig nutzen, wie ein Lastverteiler", ForeColor = Stil.Leise, AutoSize = true, Margin = new Padding(2, 0, 0, 0) });
             meldung.AutoSize = true;
-            meldung.ForeColor = Color.DarkOrange;
+            meldung.ForeColor = Stil.Warnung;
             meldung.Margin = new Padding(2, 4, 0, 0);
             links.Controls.Add(meldung);
-            summe.Font = new Font("Segoe UI Semibold", 20f);
+            summe.Font = new Font("Segoe UI Light", 24f);
+            summe.ForeColor = Stil.Akzent;
             summe.AutoSize = true;
             summe.Anchor = AnchorStyles.Right;
             summe.Text = "0,0 Mbit/s";
@@ -99,7 +101,7 @@ namespace Bondr
             raster.Controls.Add(kopf, 0, 0);
 
             // Wege
-            var gWege = new GroupBox { Text = "Wege", Dock = DockStyle.Fill, Padding = new Padding(8) };
+            var gWege = new Bereich { Text = "Wege", Dock = DockStyle.Fill };
             var wRaster = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1 };
             wRaster.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             wRaster.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -109,16 +111,16 @@ namespace Bondr
             wege.Columns.Add("Adresse", 105);
             wege.Columns.Add("Empfang", 95, HorizontalAlignment.Right);
             wege.Columns.Add("Senden", 85, HorizontalAlignment.Right);
-            wege.Columns.Add("Offen", 50, HorizontalAlignment.Right);
+            wege.Columns.Add("Offen", 58, HorizontalAlignment.Right);
             wege.Columns.Add("Rolle", 65);
-            wege.Columns.Add("Gewicht", 60, HorizontalAlignment.Right);
+            wege.Columns.Add("Gewicht", 70, HorizontalAlignment.Right);
             wege.Columns.Add("Zustand", 140);
             wege.SelectedIndexChanged += (s, e) => AuswahlZeigen();
             wRaster.Controls.Add(wege, 0, 0);
             var editor = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false, Margin = new Padding(0, 6, 0, 0) };
             auswahl.AutoSize = true;
             auswahl.Margin = new Padding(0, 6, 12, 0);
-            auswahl.Text = "Weg auswählen, um Rolle und Gewicht zu ändern.";
+            auswahl.Text = "Weg wählen, um ihn zu ändern:";
             rolle.DropDownStyle = ComboBoxStyle.DropDownList;
             rolle.Items.AddRange(RollenText);
             rolle.Width = 100;
@@ -136,15 +138,15 @@ namespace Bondr
             editor.Controls.Add(gewicht);
             editor.Controls.Add(new Label
             {
-                Text = "Reserve springt nur ein, wenn kein Hauptweg geht",
-                AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(14, 6, 0, 0)
+                Text = "Reserve nur bei Ausfall aller Hauptwege",
+                AutoSize = true, ForeColor = Stil.Leise, Margin = new Padding(14, 6, 0, 0)
             });
             wRaster.Controls.Add(editor, 0, 1);
             gWege.Controls.Add(wRaster);
             raster.Controls.Add(gWege, 0, 1);
 
             // Verteilung
-            var gVert = new GroupBox { Text = "Verteilung", Dock = DockStyle.Fill, AutoSize = true, Padding = new Padding(10, 6, 10, 8) };
+            var gVert = new Bereich { Text = "Verteilung", Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
             var fv = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
             var strat = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
             sWenigste.Text = "Wenigste Verbindungen";
@@ -161,7 +163,7 @@ namespace Bondr
             fv.Controls.Add(strat);
             erklaerung.AutoSize = true;
             erklaerung.MaximumSize = new Size(840, 0);
-            erklaerung.ForeColor = SystemColors.GrayText;
+            erklaerung.ForeColor = Stil.Leise;
             erklaerung.Margin = new Padding(2, 2, 0, 8);
             fv.Controls.Add(erklaerung);
             proxySchalter.Text = "Windows-Proxy verwenden (Browser und Programme verteilen ihre Verbindungen nach diesen Regeln, LAN geht direkt)";
@@ -183,7 +185,7 @@ namespace Bondr
             programme.Leave += (s, e) => ProgrammeSenden();
             programme.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; ProgrammeSenden(); } };
             umleitungText.AutoSize = true;
-            umleitungText.ForeColor = SystemColors.GrayText;
+            umleitungText.ForeColor = Stil.Leise;
             umleitungText.Margin = new Padding(8, 3, 0, 0);
             um.Controls.Add(umleitungSchalter);
             um.Controls.Add(programme);
@@ -192,13 +194,13 @@ namespace Bondr
             fv.Controls.Add(new Label
             {
                 Text = "Für Steam und andere Launcher, die den Windows-Proxy nicht beachten. Braucht beim ersten Einschalten einmal Adminrechte (WinDivert).",
-                AutoSize = true, MaximumSize = new Size(840, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(2, 2, 0, 0)
+                AutoSize = true, MaximumSize = new Size(840, 0), ForeColor = Stil.Leise, Margin = new Padding(2, 2, 0, 0)
             });
             gVert.Controls.Add(fv);
             raster.Controls.Add(gVert, 0, 2);
 
             // Downloads
-            var gDl = new GroupBox { Text = "Datei laden (Abschnitte kommen gleichzeitig über die Hauptwege)", Dock = DockStyle.Fill, Padding = new Padding(8) };
+            var gDl = new Bereich { Text = "Datei laden", Dock = DockStyle.Fill };
             var dl = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
             dl.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             dl.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -206,18 +208,19 @@ namespace Bondr
             dl.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             dl.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             adresse.Dock = DockStyle.Fill;
-            adresse.Margin = new Padding(0, 2, 6, 2);
-            Hinweistext(adresse, "Download-Adresse, z. B. https://…");
+            adresse.Margin = new Padding(0, 2, 8, 2);
+            adresse.BorderStyle = BorderStyle.FixedSingle;
+            Hinweistext(adresse, "Download-Adresse, die Abschnitte kommen gleichzeitig über alle Hauptwege");
             adresse.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Laden(); } };
-            var laden = new Button { Text = "Laden", AutoSize = true };
+            var laden = new Knopf { Text = "Laden", Haupt = true, Size = new Size(84, 27), Margin = new Padding(0, 1, 0, 1) };
             laden.Click += (s, e) => Laden();
             dl.Controls.Add(adresse, 0, 0);
             dl.Controls.Add(laden, 1, 0);
             var oz = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false, Margin = new Padding(0, 2, 0, 4) };
             ordnerText.AutoSize = true;
-            ordnerText.ForeColor = SystemColors.GrayText;
+            ordnerText.ForeColor = Stil.Leise;
             ordnerText.Margin = new Padding(0, 6, 4, 0);
-            var ow = new LinkLabel { Text = "ändern", AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
+            var ow = new LinkLabel { Text = "ändern", AutoSize = true, Margin = new Padding(0, 6, 0, 0), LinkColor = Stil.Akzent, ActiveLinkColor = Stil.Akzent, LinkBehavior = LinkBehavior.HoverUnderline };
             ow.LinkClicked += (s, e) => OrdnerWaehlen();
             oz.Controls.Add(ordnerText);
             oz.Controls.Add(ow);
@@ -247,8 +250,8 @@ namespace Bondr
             var fuss = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
             fuss.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             fuss.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            fuss.Controls.Add(new Label { Text = "Bondr " + Programm.Version + "  ·  Schließen legt Bondr in den Infobereich", AutoSize = true, ForeColor = SystemColors.GrayText, Anchor = AnchorStyles.Left }, 0, 0);
-            var ende = new Button { Text = "Beenden", AutoSize = true };
+            fuss.Controls.Add(new Label { Text = "Bondr " + Programm.Version + "  ·  Schließen legt Bondr in den Infobereich", AutoSize = true, ForeColor = Stil.Leise, Anchor = AnchorStyles.Left }, 0, 0);
+            var ende = new Knopf { Text = "Beenden", Size = new Size(90, 27) };
             ende.Click += (s, e) => Beenden();
             fuss.Controls.Add(ende, 1, 0);
             raster.Controls.Add(fuss, 0, 4);
@@ -275,6 +278,7 @@ namespace Bondr
             l.HideSelection = false;
             l.MultiSelect = false;
             l.HeaderStyle = ColumnHeaderStyle.Nonclickable;
+            Stil.Liste(l);
             typeof(ListView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(l, true, null);
         }
 
@@ -453,7 +457,7 @@ namespace Bondr
                 rolle.Enabled = gewicht.Enabled = w != null;
                 if (w == null)
                 {
-                    auswahl.Text = "Weg auswählen, um Rolle und Gewicht zu ändern.";
+                    auswahl.Text = "Weg wählen, um ihn zu ändern:";
                     return;
                 }
                 auswahl.Text = Kern.S(w, "name") + ":";
@@ -559,7 +563,7 @@ namespace Bondr
             umleitungSchalter.Checked = uGewuenscht;
             if (!programme.Focused) programme.Text = Kern.S(u, "programme");
             var uFehler = Kern.S(u, "fehler");
-            umleitungText.ForeColor = uFehler != "" && !uLaeuft ? Color.Firebrick : SystemColors.GrayText;
+            umleitungText.ForeColor = uFehler != "" && !uLaeuft ? Stil.Fehler : Stil.Leise;
             umleitungText.Text = !uGewuenscht ? ""
                 : uLaeuft ? (Kern.B(u, "aktiv") ? "aktiv" : "wartet auf den Proxy") + ", " + ((int)Kern.N(u, "umgeleitet")).ToString(De) + " Verbindungen umgeleitet, " + ((int)Kern.N(u, "offen")).ToString(De) + " offen"
                 : uFehler != "" ? "Fehler: " + uFehler
@@ -609,7 +613,7 @@ namespace Bondr
                     it.SubItems[8].Text = r == "aus" ? "aus"
                         : Kern.B(w, "gestoert") ? "gestört: " + Kern.S(w, "fehler")
                         : Kern.B(w, "benutzt") ? "aktiv" : "bereit (Reserve)";
-                    it.ForeColor = r == "aus" ? SystemColors.GrayText : Kern.B(w, "gestoert") ? Color.Firebrick : SystemColors.WindowText;
+                    it.ForeColor = r == "aus" ? Stil.Leise : Kern.B(w, "gestoert") ? Stil.Fehler : Stil.Text;
                 }
             }
             finally
@@ -649,7 +653,7 @@ namespace Bondr
                     var status = Kern.S(d, "status");
                     var f = Kern.S(d, "fehler");
                     it.SubItems[4].Text = f != "" ? status + ": " + f : status;
-                    it.ForeColor = status == "Fehler" ? Color.Firebrick : SystemColors.WindowText;
+                    it.ForeColor = status == "Fehler" ? Stil.Fehler : Stil.Text;
                 }
             }
             finally { downloads.EndUpdate(); }

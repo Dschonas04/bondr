@@ -97,7 +97,7 @@ struct Hauptansicht: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 26) {
                 kopf
                 if let m = kern.meldung { Text(m).foregroundStyle(.orange) }
                 if let s = kern.stand {
@@ -106,24 +106,26 @@ struct Hauptansicht: View {
                     downloads(s)
                 }
             }
-            .padding(22)
+            .padding(.horizontal, 28).padding(.vertical, 24)
         }
+        .tint(akzent)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     var kopf: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Bondr").font(.largeTitle.weight(.semibold))
+                Text("Bondr").font(.system(size: 24, weight: .semibold))
                 Text("Alle Verbindungen gleichzeitig nutzen, wie ein Lastverteiler").foregroundStyle(.secondary)
             }
             Spacer()
             Text((kern.stand.map { zahl($0.mbit_rein) } ?? "0,0") + " Mbit/s")
-                .font(.system(size: 30, weight: .semibold)).monospacedDigit()
+                .font(.system(size: 30, weight: .light)).monospacedDigit().foregroundStyle(akzent)
         }
     }
 
     func wege(_ s: Stand) -> some View {
-        GroupBox("Wege") {
+        Abschnitt("Wege") {
             VStack(spacing: 0) {
                 if s.wege.isEmpty { Text("Kein Adapter mit Internet gefunden.").foregroundStyle(.secondary).padding() }
                 ForEach(s.wege) { w in
@@ -135,14 +137,14 @@ struct Hauptansicht: View {
     }
 
     func verteilung(_ s: Stand) -> some View {
-        GroupBox("Verteilung") {
+        Abschnitt("Verteilung") {
             VStack(alignment: .leading, spacing: 10) {
                 Picker("Strategie", selection: Binding(get: { s.strategie }, set: { kern.strategie($0) })) {
                     Text("Wenigste Verbindungen").tag("wenigste")
                     Text("Gewichtet reihum").tag("reihum")
                     Text("Nur bei Ausfall").tag("ausfall")
                 }
-                .pickerStyle(.segmented)
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
                 Text(erklaerung(s.strategie)).font(.callout).foregroundStyle(.secondary)
                 Toggle(isOn: Binding(get: { s.systemproxy }, set: { kern.systemproxy($0) })) {
                     VStack(alignment: .leading) {
@@ -163,7 +165,6 @@ struct Hauptansicht: View {
                         }
                     }
             }
-            .padding(6)
         }
     }
 
@@ -176,7 +177,7 @@ struct Hauptansicht: View {
     }
 
     func downloads(_ s: Stand) -> some View {
-        GroupBox("Datei laden") {
+        Abschnitt("Datei laden") {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Eine Datei kommt in Abschnitten gleichzeitig über die Hauptwege; hier addiert sich die Bandbreite auch für einen einzelnen Download.")
                     .font(.callout).foregroundStyle(.secondary)
@@ -190,7 +191,6 @@ struct Hauptansicht: View {
                 }
                 ForEach(s.downloads) { d in DownloadZeile(d: d) }
             }
-            .padding(6)
         }
     }
 
@@ -206,6 +206,27 @@ struct Hauptansicht: View {
         p.canChooseFiles = false
         p.directoryURL = URL(fileURLWithPath: jetzt)
         if p.runModal() == .OK, let u = p.url { kern.ordner(u.path) }
+    }
+}
+
+let akzent = Color(nsColor: NSColor(name: nil) { a in
+    a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        ? NSColor(srgbRed: 0x7C / 255, green: 0x94 / 255, blue: 0xF4 / 255, alpha: 1)
+        : NSColor(srgbRed: 0x3B / 255, green: 0x5B / 255, blue: 0xDB / 255, alpha: 1)
+})
+
+/// Abschnitt ohne Kasten: kleine Überschrift, darunter der Inhalt auf derselben Fläche.
+struct Abschnitt<Inhalt: View>: View {
+    let titel: String
+    @ViewBuilder let inhalt: () -> Inhalt
+    init(_ titel: String, @ViewBuilder inhalt: @escaping () -> Inhalt) { self.titel = titel; self.inhalt = inhalt }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(titel.uppercased()).font(.system(size: 10.5, weight: .semibold)).kerning(0.6).foregroundStyle(.secondary)
+            inhalt()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

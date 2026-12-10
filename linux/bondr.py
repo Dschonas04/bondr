@@ -36,7 +36,15 @@ SYMBOLE = {"Kabel": "network-wired-symbolic", "WLAN": "network-wireless-symbolic
            "Handy": "phone-symbolic"}
 
 CSS = """
-.gross { font-size: 30px; font-weight: 600; font-feature-settings: "tnum"; }
+@define-color accent_bg_color #3b5bdb;
+@define-color accent_color #3b5bdb;
+/* Eine durchgehende Fläche: Listen ohne Kasten, feine Linien, Ecken 4 px */
+list.boxed-list { background: none; box-shadow: none; border-radius: 0; }
+list.boxed-list > row { background: none; border-radius: 0; border-bottom: 1px solid alpha(currentColor, 0.08); }
+list.boxed-list > row:last-child { border-bottom: none; }
+preferencesgroup > box > box > box > .title, preferencesgroup .heading.title { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; opacity: 0.6; }
+button, entry, spinbutton, dropdown > button, .linked > button, progressbar > trough, progressbar > trough > progress { border-radius: 4px; }
+.gross { font-size: 30px; font-weight: 300; color: @accent_color; font-feature-settings: "tnum"; }
 .titel { font-size: 26px; font-weight: 600; }
 .zahl { font-feature-settings: "tnum"; }
 .punkt { min-width: 8px; min-height: 8px; border-radius: 4px; }
