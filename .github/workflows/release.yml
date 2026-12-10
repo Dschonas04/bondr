@@ -54,8 +54,8 @@ jobs:
         run: |
           curl -fsSLo wd.zip https://github.com/basil00/WinDivert/releases/download/v2.2.2/WinDivert-2.2.2-A.zip
           echo "63cb41763bb4b20f600b6de04e991a9c2be73279e317d4d82f237b150c5f3f15  wd.zip" | sha256sum -c -
-          # unzip fehlt im Windows-Image, tar (bsdtar) liest ZIP
-          tar -xf wd.zip
+          # unzip fehlt im Windows-Image; 7-Zip ist vorinstalliert
+          7z x -y wd.zip > /dev/null
           cp WinDivert-2.2.2-A/x64/WinDivert.dll WinDivert-2.2.2-A/x64/WinDivert64.sys windows/dist/
           cp WinDivert-2.2.2-A/LICENSE windows/dist/WinDivert-LIZENZ.txt
       - name: Fassung in die App
