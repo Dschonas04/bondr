@@ -618,7 +618,7 @@ namespace Bondr
             }
             finally
             {
-                wege.EndUpdate();
+                wege.EndUpdate(); Stil.Fuellen(wege);
                 aktualisiere = false;
             }
             if (!rolle.Focused && !gewicht.Focused) AuswahlZeigen();
@@ -656,7 +656,7 @@ namespace Bondr
                     it.ForeColor = status == "Fehler" ? Stil.Fehler : Stil.Text;
                 }
             }
-            finally { downloads.EndUpdate(); }
+            finally { downloads.EndUpdate(); Stil.Fuellen(downloads); }
         }
 
         protected override void Dispose(bool disposing)

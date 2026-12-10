@@ -55,11 +55,13 @@ namespace Bondr
             l.DrawSubItem += (s, e) => { e.DrawDefault = true; };
         }
 
-        static void Fuellen(ListView l)
+        public static void Fuellen(ListView l)
         {
             if (l.Columns.Count == 0) return;
             int summe = 0;
             for (int i = 0; i < l.Columns.Count - 1; i++) summe += l.Columns[i].Width;
+            // Nach jeder Aktualisierung aufrufen: die Bildlaufleiste erscheint erst, wenn die Liste voll ist,
+            // und ClientSize wird dann schmaler.
             int rest = l.ClientSize.Width - summe - 2;
             var letzte = l.Columns[l.Columns.Count - 1];
             if (rest > 60 && letzte.Width != rest) letzte.Width = rest;
