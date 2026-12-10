@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.5.0
+
+- Neue Oberfläche auf allen Plattformen: eine durchgehende Fläche statt Gruppenrahmen und Karten, kleine Abschnittsüberschriften, feine Trennlinien, Ecken mit 4 px.
+- Windows: Die letzte Listenspalte passt sich an, wenn eine Bildlaufleiste erscheint.
+- Abhängigkeiten aktualisiert, Go 1.27.5.
+
 ## 3.4.1
 
 - Windows: Die App zeigt die richtige Version (setzt der Release-Bau aus dem Tag, stand fest auf 3.1.0).
