@@ -31,7 +31,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CallMerge
 import androidx.compose.material.icons.outlined.NetworkCell
+import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,6 +43,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -79,6 +83,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import io.github.dschonas04.bondr.baukasten.NexoraThema
+import io.github.dschonas04.bondr.hotspot.HotspotSeite
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -132,19 +138,6 @@ private val Gut = Color(0xFF2F9E44)
 private val Warnung = Color(0xFFE8590C)
 private val Schlecht = Color(0xFFE03131)
 
-private val Hell = lightColorScheme(
-    primary = Akzent, onPrimary = Color.White,
-    background = Color(0xFFF7F7F6), surface = Color(0xFFF7F7F6), surfaceVariant = Color(0xFFEBEBE8),
-    onBackground = Color(0xFF37352F), onSurface = Color(0xFF37352F), onSurfaceVariant = Color(0xFF86847F),
-    outline = Color(0xFFD3D3CF), outlineVariant = Color(0xFFE2E2DF),
-)
-private val Dunkel = darkColorScheme(
-    primary = Color(0xFF7C94F4), onPrimary = Color(0xFF0E1013),
-    background = Color(0xFF1F1F1E), surface = Color(0xFF1F1F1E), surfaceVariant = Color(0xFF333330),
-    onBackground = Color(0xFFE6E5E2), onSurface = Color(0xFFE6E5E2), onSurfaceVariant = Color(0xFF9A9892),
-    outline = Color(0xFF4A4A46), outlineVariant = Color(0xFF3A3A37),
-)
-
 fun farbe(art: String) = if (art == "WLAN") FarbeWlan else FarbeMobil
 fun symbol(art: String): ImageVector = if (art == "WLAN") Icons.Outlined.Wifi else Icons.Outlined.NetworkCell
 
@@ -155,11 +148,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val ecke = RoundedCornerShape(4.dp)
-            MaterialTheme(
-                colorScheme = if (isSystemInDarkTheme()) Dunkel else Hell,
-                shapes = Shapes(extraSmall = ecke, small = ecke, medium = ecke, large = ecke, extraLarge = RoundedCornerShape(6.dp)),
-            ) { App() }
+            NexoraThema(akzentHell = Akzent, akzentDunkel = Color(0xFF7C94F4)) { App() }
         }
     }
 }
@@ -175,6 +164,8 @@ fun App() {
     var gespeichert by remember { mutableStateOf<Map<String, Verbrauch>>(emptyMap()) }
     var meldung by remember { mutableStateOf<String?>(null) }
     var zuruecksetzen by remember { mutableStateOf(false) }
+    // 0 = Netze bündeln, 1 = Hotspot für andere Geräte
+    var seite by remember { mutableStateOf((context as? Activity)?.intent?.getIntExtra(SEITE, 0) ?: 0) }
     val scope = rememberCoroutineScope()
 
     val vpnErlauben = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -225,7 +216,19 @@ fun App() {
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.background) {
+                NavigationBarItem(selected = seite == 0, onClick = { seite = 0 },
+                    icon = { Icon(Icons.Outlined.CallMerge, null) }, label = { Text("Bündeln") })
+                NavigationBarItem(selected = seite == 1, onClick = { seite = 1 },
+                    icon = { Icon(Icons.Outlined.WifiTethering, null) }, label = { Text("Hotspot") })
+            }
+        },
     ) { innen ->
+        if (seite == 1) {
+            HotspotSeite(innen)
+            return@Scaffold
+        }
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = innen.calculateTopPadding() + 4.dp,
@@ -270,6 +273,9 @@ fun App() {
         )
     }
 }
+
+/** Extra für MainActivity: welcher Reiter beim Öffnen gezeigt wird (1 = Hotspot). */
+const val SEITE = "seite"
 
 @Composable
 fun Logo(modifier: Modifier) {

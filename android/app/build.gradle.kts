@@ -14,7 +14,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.dschonas04.bondr"
-        minSdk = 29
+        minSdk = 30
         targetSdk = 35
         versionCode = maxOf(1, teile[0] * 10000 + teile[1] * 100 + teile[2])
         versionName = fassung
@@ -72,5 +72,7 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
+    // Hotspot: TetheringManager ist nicht öffentlich, Aufruf per Reflection
+    implementation(libs.hiddenapibypass)
     testImplementation(libs.junit)
 }

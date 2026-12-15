@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.6.0
+
+- Android: Spotr ist jetzt Teil von Bondr. Neuer Reiter „Hotspot“ mit WLAN-Hotspot, USB-Tethering, Betrieb manuell, immer an oder nach Zeitplan, „Zuhause aus“, Kachel und Protokoll. Steuerung per adb über `.hotspot.HotspotSteuerung`, neu mit `zuhause_ort`, `radius`, `waechter` und `fenster` zum Übernehmen von Einstellungen.
+- Android: unten zwei Reiter, „Bündeln“ und „Hotspot“. Thema und Zeilen kommen aus dem gemeinsamen Baukasten (Dschonas04/baukasten).
+- Android: braucht jetzt Android 11 (vorher 10), weil der Hotspot den TetheringManager aus Android 11 nutzt.
+
 ## 3.5.0
 
 - Neue Oberfläche auf allen Plattformen: eine durchgehende Fläche statt Gruppenrahmen und Karten, kleine Abschnittsüberschriften, feine Trennlinien, Ecken mit 4 px.
