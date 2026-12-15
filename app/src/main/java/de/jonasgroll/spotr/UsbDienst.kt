@@ -48,7 +48,8 @@ class UsbDienst : Service() {
         sp.notieren(if (f == null) "USB-Tethering an (Kabel)" else "USB-Tethering nicht an: $f")
     }
 
-    private fun vordergrund() {
+    /** false, wenn Android den Vordergrund verweigert (etwa beim Neustart aus dem Hintergrund). */
+    private fun vordergrund(): Boolean {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(KANAL, "USB-Tethering", NotificationManager.IMPORTANCE_MIN))
         val oeffnen = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
@@ -59,24 +60,43 @@ class UsbDienst : Service() {
             .setContentIntent(oeffnen)
             .setOngoing(true)
             .build()
-        startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        return try {
+            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            true
+        } catch (e: Exception) {
+            // Ohne diesen Fang stürzt die App ab, statt nur ohne USB-Automatik weiterzulaufen.
+            melden(this, e)
+            false
+        }
     }
 
     override fun onCreate() {
         super.onCreate()
-        vordergrund()
-        // Haftende Meldung: der aktuelle Zustand kommt sofort, ein schon
-        // steckender Rechner wird also auch erkannt.
-        registerReceiver(empfaenger, IntentFilter(Hotspot.USB_STATE), RECEIVER_NOT_EXPORTED)
+        laeuft = true
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        vordergrund()
+        // Nach einem Neustart durch START_STICKY kann die Einstellung inzwischen aus sein.
+        if (!Speicher(this).usbAuto || !vordergrund()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        gemeldet = false
+        if (!horcht) {
+            // Haftende Meldung: der aktuelle Zustand kommt sofort, ein schon
+            // steckender Rechner wird also auch erkannt.
+            registerReceiver(empfaenger, IntentFilter(Hotspot.USB_STATE), RECEIVER_NOT_EXPORTED)
+            horcht = true
+        }
         return START_STICKY
     }
 
+    private var horcht = false
+
     override fun onDestroy() {
-        runCatching { unregisterReceiver(empfaenger) }
+        laeuft = false
+        if (horcht) runCatching { unregisterReceiver(empfaenger) }
+        horcht = false
         super.onDestroy()
     }
 
@@ -85,13 +105,26 @@ class UsbDienst : Service() {
     companion object {
         private const val KANAL = "usb"
 
+        /** Läuft der Dienst in diesem Prozess? Dann muss der Wächter ihn nicht erneut anstoßen. */
+        @Volatile private var laeuft = false
+
+        /** Ein Fehlschlag steht einmal im Protokoll, nicht bei jeder Prüfung des Wächters. */
+        @Volatile private var gemeldet = false
+
+        private fun melden(ctx: Context, e: Throwable) {
+            if (gemeldet) return
+            gemeldet = true
+            Speicher(ctx).notieren("USB-Dienst startet nicht: ${e.message ?: e.javaClass.simpleName}")
+        }
+
         /** Dienst starten oder beenden, je nach Einstellung. */
         fun abgleichen(ctx: Context) {
             val i = Intent(ctx, UsbDienst::class.java)
             if (Speicher(ctx).usbAuto) {
-                runCatching { ctx.startForegroundService(i) }
-                    .onFailure { Speicher(ctx).notieren("USB-Dienst startet nicht: ${it.message}") }
+                if (laeuft) return
+                runCatching { ctx.startForegroundService(i) }.onFailure { melden(ctx, it) }
             } else {
+                gemeldet = false
                 ctx.stopService(i)
             }
         }

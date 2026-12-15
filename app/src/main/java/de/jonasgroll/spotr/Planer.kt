@@ -68,17 +68,28 @@ object Planer {
     // grundSoll, nicht das Ergebnis: zuhause muss der Wächter weiter nachsehen,
     // sonst merkt er das Weggehen nicht.
     private fun planen(ctx: Context, sp: Speicher, grundSoll: Boolean?) {
-        val am = ctx.getSystemService(AlarmManager::class.java)
-        val pi = PendingIntent.getBroadcast(
-            ctx, 1, Intent(ctx, Wecker::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
         val jetzt = Instant.now()
         val zone = ZoneId.systemDefault()
         val ziel = Regeln.wecker(
             jetzt, zone, naechsteGrenze(sp, LocalDateTime.ofInstant(jetzt, zone)),
             if (grundSoll == true) sp.waechter.toLong() else null,
         )
+        wecken(ctx, ziel, null)
+    }
+
+    /**
+     * Prüfung in ein paar Sekunden über den Wecker, statt im Empfänger zu warten:
+     * ein Empfänger hat nur begrenzt Zeit, danach beendet Android den Vorgang.
+     */
+    fun spaeter(ctx: Context, sekunden: Long, grund: String) =
+        wecken(ctx, Instant.now().plusSeconds(sekunden), grund)
+
+    /** Stellt den einen Wecker der App, null nimmt ihn heraus. */
+    private fun wecken(ctx: Context, ziel: Instant?, grund: String?) {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        // FLAG_UPDATE_CURRENT ersetzt auch die Extras: ohne Grund heißt es wieder „Zeitplan“.
+        val i = Intent(ctx, Wecker::class.java).apply { if (grund != null) putExtra(Wecker.GRUND, grund) }
+        val pi = PendingIntent.getBroadcast(ctx, 1, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         if (ziel == null) {
             am.cancel(pi)
             return
@@ -96,8 +107,12 @@ class Wecker : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val r = goAsync()
         Thread {
-            try { Planer.pruefen(ctx, "Zeitplan") } finally { r.finish() }
+            try { Planer.pruefen(ctx, intent.getStringExtra(GRUND) ?: "Zeitplan") } finally { r.finish() }
         }.start()
+    }
+
+    companion object {
+        const val GRUND = "grund"
     }
 }
 
@@ -113,13 +128,18 @@ class Systemstart : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         // Exportiert: gezielt schicken kann hierher jede App, nur diese Meldungen nicht.
         if (intent.action !in erwartet) return
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            // Den USB-Dienst gleich starten: nach dem Hochfahren darf die App das
+            // noch aus dem Hintergrund. Das Mobilfunknetz braucht aber einen Moment,
+            // geschaltet wird deshalb erst in 20 s über den Wecker. Hier zu warten
+            // hieße, mit Standortsuche und Schalten die Frist des Empfängers zu reißen.
+            UsbDienst.abgleichen(ctx)
+            Planer.spaeter(ctx, 20, "Gerätestart")
+            return
+        }
         val r = goAsync()
         Thread {
-            try {
-                // Nach dem Hochfahren braucht das Mobilfunknetz einen Moment.
-                if (intent.action?.endsWith("BOOT_COMPLETED") == true) Thread.sleep(20_000)
-                Planer.pruefen(ctx, if (intent.action == Intent.ACTION_BOOT_COMPLETED) "Gerätestart" else "System")
-            } finally { r.finish() }
+            try { Planer.pruefen(ctx, "System") } finally { r.finish() }
         }.start()
     }
 }
