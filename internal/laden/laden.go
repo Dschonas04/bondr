@@ -259,9 +259,8 @@ type abschnitt struct {
 }
 
 type plan struct {
-	mu        sync.Mutex
-	teile     []*abschnitt
-	geaendert chan struct{}
+	mu    sync.Mutex
+	teile []*abschnitt
 }
 
 // nehmen liefert einen freien Abschnitt oder teilt den größten laufenden.

@@ -5,7 +5,9 @@ package wege
 import (
 	"context"
 	"net"
+	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -136,14 +138,5 @@ func artAusName(name, beschreibung string) string {
 }
 
 func enthaelt(s string, teile ...string) bool {
-	for _, t := range teile {
-		if len(t) <= len(s) {
-			for i := 0; i+len(t) <= len(s); i++ {
-				if s[i:i+len(t)] == t {
-					return true
-				}
-			}
-		}
-	}
-	return false
+	return slices.ContainsFunc(teile, func(t string) bool { return strings.Contains(s, t) })
 }
